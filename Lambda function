@@ -1,0 +1,35 @@
+import boto3
+import os
+from PIL import Image
+import io
+
+s3 = boto3.client('s3')
+
+def lambda_handler(event, context):
+    source_bucket = event['Records'][0]['s3']['bucket']['name']
+    image_key = event['Records'][0]['s3']['object']['key']
+    destination_bucket = os.environ['DEST_BUCKET']
+
+    # Download image from S3
+    response = s3.get_object(Bucket=source_bucket, Key=image_key)
+    image_content = response['Body'].read()
+
+    # Resize image
+    image = Image.open(io.BytesIO(image_content))
+    image = image.resize((300, 300))  # Resize to 300x300
+    buffer = io.BytesIO()
+    image.save(buffer, 'JPEG')
+    buffer.seek(0)
+
+    # Upload resized image to destination bucket
+    s3.put_object(
+        Bucket=destination_bucket,
+        Key=f"resized-{image_key}",
+        Body=buffer,
+        ContentType='image/jpeg'
+    )
+
+    return {
+        'statusCode': 200,
+        'body': f"Resized {image_key} and saved to {destination_bucket}"
+    }
