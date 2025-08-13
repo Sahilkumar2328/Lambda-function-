@@ -1,0 +1,36 @@
+import boto3
+import time
+
+AWS_ACCESS_KEY = "YOUR_AWS_ACCESS_KEY"
+AWS_SECRET_KEY = "YOUR_AWS_SECRET_KEY"
+AWS_REGION = "us-east-1"
+SOURCE_BUCKET = "source-images-bucket"
+DEST_BUCKET = "resized-images-bucket"
+
+s3 = boto3.client(
+    "s3",
+    aws_access_key_id=AWS_ACCESS_KEY,
+    aws_secret_access_key=AWS_SECRET_KEY,
+    region_name=AWS_REGION
+)
+
+def upload_image(file_path):
+    file_name = file_path.split("/")[-1]
+    s3.upload_file(file_path, SOURCE_BUCKET, file_name)
+    print(f"Uploaded {file_name} to {SOURCE_BUCKET}")
+    return file_name
+
+def list_files(bucket):
+    response = s3.list_objects_v2(Bucket=bucket)
+    if 'Contents' in response:
+        return [obj['Key'] for obj in response['Contents']]
+    return []
+
+if __name__ == "__main__":
+    img = upload_image("test.jpg")
+
+    print("Waiting for Lambda to process...")
+    time.sleep(10)  # wait for Lambda trigger
+
+    files = list_files(DEST_BUCKET)
+    print("Files in destination bucket:", files)
